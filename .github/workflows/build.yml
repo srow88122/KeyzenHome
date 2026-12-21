@@ -1,0 +1,60 @@
+name: Build DialogHomes Plugin
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+
+      - name: Set up Java 25 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          java-version: '25'
+          distribution: 'temurin'
+
+      - name: Set up Gradle 9.1.0
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.1.0'
+
+      - name: Prepare and build plugin JAR
+        run: |
+          echo "=== Files in repo ==="
+          ls -la
+
+          # Auto-unzip if a .zip file was uploaded
+          ZIP_FILE=$(find . -maxdepth 2 -name "*.zip" | head -n 1)
+          if [ -n "$ZIP_FILE" ] && [ -z "$(find . -name 'build.gradle.kts' | head -n 1)" ]; then
+            echo "Found zip: $ZIP_FILE — unzipping..."
+            unzip -o "$ZIP_FILE" -d _unzipped
+          fi
+
+          # Find folder containing build.gradle.kts
+          BUILD_FILE=$(find . -name "build.gradle.kts" | head -n 1)
+          if [ -z "$BUILD_FILE" ]; then
+            echo "ERROR: build.gradle.kts not found! Please upload DialogHomes-Paper26.2-GitHub.zip or the extracted source files."
+            exit 1
+          fi
+
+          BUILD_DIR=$(dirname "$BUILD_FILE")
+          echo "Building inside: $BUILD_DIR"
+          cd "$BUILD_DIR"
+          gradle build
+
+          mkdir -p "$GITHUB_WORKSPACE/out"
+          cp build/libs/*.jar "$GITHUB_WORKSPACE/out/"
+
+      - name: Upload compiled JAR artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: DialogHomes-1.0.0
+          path: out/*.jar
