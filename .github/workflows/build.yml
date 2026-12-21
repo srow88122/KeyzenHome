@@ -27,10 +27,11 @@ jobs:
           gradle-version: '9.1.0'
 
       - name: Build plugin JAR
+        working-directory: DialogHomes
         run: gradle build
 
       - name: Upload compiled JAR artifact
         uses: actions/upload-artifact@v4
         with:
           name: DialogHomes-1.0.0
-          path: build/libs/*.jar
+          path: DialogHomes/build/libs/*.jar
